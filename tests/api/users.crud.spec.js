@@ -62,3 +62,10 @@ test('@api PUT updates resource and echoes payload', async ({ request }) => {
   expect(body.body).toBe('Senior QA');
 });
 
+// ---------- DELETE (JSONPlaceholder) ----------
+test('@api DELETE removes resource (no content/OK)', async ({ request }) => {
+  const res = await request.delete(`${writeBase}/posts/1`);
+  // JSONPlaceholder commonly returns 200; accept 200 or 204
+  expect([200, 204]).toContain(res.status());
+});
+
