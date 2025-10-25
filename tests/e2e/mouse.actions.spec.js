@@ -10,6 +10,25 @@ test.describe("@regression ui-interactions", () => {
     await page.goto("https://practice.cydeo.com");
   });
 
+  test("left click navigates to target page", async ({ page }) => {
+    await page.getByRole("link", { name: "A/B Testing" }).click();
+    // actual path is /abtest (no hyphen)
+    await expect(page).toHaveURL(/\/abtest$/);
+  });
+
+  test("right click does not navigate away (context click)", async ({
+    page,
+  }) => {
+    const homeUrl = page.url();
+    await page
+      .getByRole("link", { name: "A/B Testing" })
+      .click({ button: "right" });
+
+    // Right-click should not trigger navigation; remain on home
+    await expect(page).toHaveURL(homeUrl);
+    await expect(page.getByRole("link", { name: "A/B Testing" })).toBeVisible();
+  });
+
   test("hover reveals user profile cards", async ({ page }) => {
     await page.getByRole("link", { name: "Hovers" }).click();
 
@@ -23,7 +42,24 @@ test.describe("@regression ui-interactions", () => {
   });
 
   test("mouse wheel scroll up/down", async ({ page }) => {
-    await page.mouse.wheel(0, 2000); // scroll down
-    await page.mouse.wheel(0, -2000); // scroll up
+    await page.mouse.wheel(0, 2000); // down
+    await page.mouse.wheel(0, -2000); // up
+  });
+
+  test("drag and drop swaps elements", async ({ page }) => {
+    // Disambiguate: there are two similar links
+    await page
+      .getByRole("link", { name: "Drag and Drop", exact: true })
+      .click();
+
+    const columnA = page.locator("#column-a");
+    const columnB = page.locator("#column-b");
+
+    // Perform drag & drop
+    await columnA.dragTo(columnB);
+
+    // Verify: headers swap (A -> B)
+    await expect(columnA.locator("header")).toHaveText("B");
+    await expect(columnB.locator("header")).toHaveText("A");
   });
 });
