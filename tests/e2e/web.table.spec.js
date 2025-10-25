@@ -1,46 +1,54 @@
 import { test, expect } from "@playwright/test";
 
-test("@smoke Web Table Practice", async ({ page }) => {
+/**
+ * Scope: Web table structure and interaction validation
+ * Proves: table row/column enumeration + boolean input interaction
+ * Tags: @smoke
+ */
+
+test("@smoke web table: validates structure & logs cell data", async ({
+  page,
+}) => {
   await page.goto("https://practice.cydeo.com/web-tables");
 
-  let table = page.locator("//table[@class='SampleTable']");
+  const table = page.locator("table.SampleTable");
+  const rows = table.locator("tr");
+  const headers = table.locator("th");
+  const cells = table.locator("td");
 
-  let rows = await table.locator("//tr").all();
+  // Structural assertions
+  await expect(rows).toHaveCount(9);
+  await expect(headers).toHaveCount(13);
+  await expect(cells).toHaveCount(104);
 
-  let columns = await table.locator("//th").all();
+  // Log all cell values (useful when validating imported data formats)
+  const cellTexts = await cells.allTextContents();
+  cellTexts.forEach((text) => console.log(text));
 
-  let cells = await table.locator("//td").all();
-
-  expect(rows.length).toBe(9);
-  expect(columns.length).toBe(13);
-  expect(cells.length).toBe(104);
-
-  for (let cell of cells) {
-    console.log(await cell.textContent());
-  }
-
-  //create a loop that can print each cell's data of the row excluding the first column and the last column
-
-  for (let row of rows) {
-    let rowCells = await row.locator("//td").all();
-    if (rowCells.length > 2) {
-      for (let i = 1; i < rowCells.length - 1; i++) {
-        console.log(await rowCells[i].textContent());
-      }
-      console.log("-------------------");
-    }
+  // Print inner rows excluding first & last columns
+  const rowCount = await rows.count();
+  for (let i = 1; i < rowCount; i++) {
+    // skip header row
+    const rowCells = rows.nth(i).locator("td");
+    const values = await rowCells.allTextContents();
+    console.log(values.slice(1, values.length - 1).join(" | "));
   }
 });
 
-test("@smoke Web Table Checkbox Practice", async ({ page }) => {
+test("@smoke web table: checkbox toggle across rows", async ({ page }) => {
   await page.goto("https://practice.cydeo.com/web-tables");
 
-  let table = page.locator("//table[@class='SampleTable']");
+  const checkboxes = page.locator("table.SampleTable input[type='checkbox']");
+  const count = await checkboxes.count();
 
-  let checkBoxes = await table.locator("//input[@type='checkbox']").all();
+  for (let i = 0; i < count; i++) {
+    await checkboxes.nth(i).check();
+    await expect(checkboxes.nth(i)).toBeChecked();
+  }
 
-  for (let i = 0; i < checkBoxes.length; i++) {
-    await checkBoxes[i].click();
-    console.log(`Checkbox ${i + 1} clicked.`);
+  // Optional: uncheck to show reverse interaction
+  for (let i = 0; i < count; i++) {
+    await checkboxes.nth(i).uncheck();
+    await expect(checkboxes.nth(i)).not.toBeChecked();
   }
 });
