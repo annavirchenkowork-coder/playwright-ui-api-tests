@@ -47,3 +47,18 @@ test("@api POST creates resource and returns id", async ({ request }) => {
   expect(body.title).toBe("John");
 });
 
+// ---------- PUT (JSONPlaceholder) ----------
+test('@api PUT updates resource and echoes payload', async ({ request }) => {
+  const payload = { id: 1, title: 'John', body: 'Senior QA', userId: 1 };
+
+  const res = await request.put(`${writeBase}/posts/1`, {
+    headers: { 'Content-Type': 'application/json' },
+    data: payload,
+  });
+
+  expect([200]).toContain(res.status());
+  const body = await res.json();
+  expect(body.title).toBe('John');
+  expect(body.body).toBe('Senior QA');
+});
+
