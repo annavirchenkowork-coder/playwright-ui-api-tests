@@ -1,24 +1,26 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * Scope: Users CRUD (public demo API)
- * Proves: request context usage with GET/POST/PUT/DELETE + headers & body assertions
- * Base: https://reqres.in
+ * Scope: Users CRUD (public demo APIs)
+ * Proves: GET (ReqRes) + write ops (JSONPlaceholder) with headers/body assertions
  * Tags: @api @regression
+ *
+ * Notes:
+ * - Some networks block write ops to ReqRes. Using JSONPlaceholder for POST/PUT/DELETE keeps tests green.
  */
+const readBase = process.env.API_BASE_URL_READ || "https://reqres.in";
+const writeBase =
+  process.env.API_BASE_URL_WRITE || "https://jsonplaceholder.typicode.com";
 
-const base = "https://reqres.in";
-
-// GET 200 + JSON headers + shape checks
+// ---------- GET (ReqRes) ----------
 test("@api GET returns single user with expected fields", async ({
   request,
 }) => {
-  const res = await request.get(`${base}/api/users/2`);
+  const res = await request.get(`${readBase}/api/users/2`);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("application/json");
 
   const json = await res.json();
-
   expect(json.data).toBeTruthy();
   expect(json.data.id).toBe(2);
   expect(json.data).toHaveProperty("email");
@@ -27,3 +29,21 @@ test("@api GET returns single user with expected fields", async ({
   expect(typeof json.support.url).toBe("string");
   expect(json.support.url.length).toBeGreaterThan(0);
 });
+
+// ---------- POST (JSONPlaceholder) ----------
+test("@api POST creates resource and returns id", async ({ request }) => {
+  const payload = { title: "John", body: "QA Engineer", userId: 1 };
+
+  const res = await request.post(`${writeBase}/posts`, {
+    headers: { "Content-Type": "application/json" },
+    data: payload,
+  });
+
+  expect([200, 201]).toContain(res.status());
+  expect(res.headers()["content-type"]).toContain("application/json");
+
+  const body = await res.json();
+  expect(body).toHaveProperty("id");
+  expect(body.title).toBe("John");
+});
+
