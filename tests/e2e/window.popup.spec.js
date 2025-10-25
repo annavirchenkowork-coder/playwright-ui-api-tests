@@ -1,25 +1,32 @@
 import { test, expect } from "@playwright/test";
 
-test("@regression Window pop-up practice", async ({ page }) => {
-  //create event listener for monitoring window pop-ups
-
-  let promisedNewPageEvent = page.waitForEvent("popup");
-
-  // navigate to a webpage that opens a window pop-up
+/**
+ * Scope: Multi-window / popup handling
+ * Proves: detecting new window events, switching focus, and validating content
+ * Tag: @regression
+ */
+test("@regression popup window: validate original and new window states", async ({
+  page,
+}) => {
   await page.goto("https://practice.cydeo.com/windows");
 
-  await page.click("text='Click Here'"); //triggers the window pop-up
+  // Open new window and capture the popup reference
+  const popupPromise = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Click Here" }).click();
+  const newPage = await popupPromise;
 
-  let newPage = await promisedNewPageEvent; //await for the new page to be opened
+  // Validate titles
+  await expect(page).toHaveTitle("Windows");
+  await expect(newPage).toHaveTitle("New Window");
 
-  await expect(newPage).toHaveTitle("New Window"); //verify the title of the new page
-  await expect(page).toHaveTitle("Windows"); //verify that the original page title is not displayed
+  // Validate page-specific headings (exact, no fuzzy match overlap)
+  await expect(page.locator("h3")).toHaveText("Opening a new window");
+  await expect(newPage.locator("h3")).toHaveText("New Window");
 
-  await page.bringToFront(); //bring the original page to the front
-  let firstWindowElement = page.getByText("Opening a new window");
-  await expect(firstWindowElement).toBeVisible(); //verify that the original page element is still visible
+  // Demonstrate focus switching explicitly
+  await page.bringToFront();
+  await expect(page.locator("h3")).toHaveText("Opening a new window");
 
-  await newPage.bringToFront(); //bring the new page to the front
-  let secondWindowElement = newPage.getByText("New Window");
-  await expect(secondWindowElement).toBeVisible(); //verify that the new page element is visible
+  await newPage.bringToFront();
+  await expect(newPage.locator("h3")).toHaveText("New Window");
 });
