@@ -1,60 +1,65 @@
-import { test } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
-test.describe("@regression TestGroup", () => {
-  //create beforeEach hook to navigate to "https://practice.cydeo.com"
+/**
+ * Scope: Core UI interactions using Playwright's mouse and interaction APIs
+ * Proves: hover, right-click, scroll, and drag-and-drop behaviors
+ * Tag: @regression
+ */
+test.describe("@regression ui-interactions", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("https://practice.cydeo.com");
   });
 
-  //create afterEach hook to wait for 1 second
-  test.afterEach(async ({ page }) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+  test("left click navigates to target page", async ({ page }) => {
+    await page.getByRole("link", { name: "A/B Testing" }).click();
+    // actual path is /abtest (no hyphen)
+    await expect(page).toHaveURL(/\/abtest$/);
   });
 
-  test("Left Click", async ({ page }) => {
-    await page.click("text='A/B Testing'");
+  test("right click does not navigate away (context click)", async ({
+    page,
+  }) => {
+    const homeUrl = page.url();
+    await page
+      .getByRole("link", { name: "A/B Testing" })
+      .click({ button: "right" });
+
+    // Right-click should not trigger navigation; remain on home
+    await expect(page).toHaveURL(homeUrl);
+    await expect(page.getByRole("link", { name: "A/B Testing" })).toBeVisible();
   });
 
-  test("Right Click ", async ({ page }) => {
-    await page.click("text='A/B Testing'", { button: "right" });
-  });
+  test("hover reveals user profile cards", async ({ page }) => {
+    await page.getByRole("link", { name: "Hovers" }).click();
 
-  test("Hover", async ({ page }) => {
-    await page.hover("text='Hovers'");
-    await page.click("text='Hovers'");
+    const avatars = page.locator("img[alt='User Avatar']");
+    await expect(avatars).toHaveCount(3);
 
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await page.hover("//img[@alt='User Avatar']");
-
-    let elements = await page.locator("//img[@alt='User Avatar']").all();
-
-    for (let element of elements) {
-      await element.hover();
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+    for (const avatar of await avatars.all()) {
+      await avatar.hover();
+      await expect(avatar).toBeVisible();
     }
   });
 
-  test("Mouse wheel scrolling", async ({ page }) => {
-    //scroll down the page
-    await page.mouse.wheel(0, 4000);
-    await page.waitForTimeout(1000);
-    //scroll up the page
-    await page.mouse.wheel(0, -4000);
-    await page.waitForTimeout(1000);
+  test("mouse wheel scroll up/down", async ({ page }) => {
+    await page.mouse.wheel(0, 2000); // down
+    await page.mouse.wheel(0, -2000); // up
   });
 
-  test("Drag and Drop", async ({ page }) => {
-    await page.click("text='Drag and Drop'");
-    await page.waitForTimeout(1000);
+  test("drag and drop swaps elements", async ({ page }) => {
+    // Disambiguate: there are two similar links
+    await page
+      .getByRole("link", { name: "Drag and Drop", exact: true })
+      .click();
 
-    //use dragAndDrop method for drag and drop action
-    //await page.dragAndDrop("//div[@id='column-a']", "//div[@id='column-b']");
+    const columnA = page.locator("#column-a");
+    const columnB = page.locator("#column-b");
 
-    let squareA = page.locator("//div[@id='column-a']");
-    let squareB = page.locator("//div[@id='column-b']");
+    // Perform drag & drop
+    await columnA.dragTo(columnB);
 
-    //OR use dragTo method for drag and drop action
-    await squareA.dragTo(squareB);
-    await page.waitForTimeout(1000);
+    // Verify: headers swap (A -> B)
+    await expect(columnA.locator("header")).toHaveText("B");
+    await expect(columnB.locator("header")).toHaveText("A");
   });
 });

@@ -1,20 +1,22 @@
 import { test, expect } from "@playwright/test";
 
-test("@regression iframe test", async ({ page }) => {
+/**
+ * Scope: iframe content editing
+ * Proves: switching into nested browsing contexts using frameLocator()
+ * Tag: @regression
+ */
+test("@regression iframe: edit text inside rich text editor", async ({
+  page,
+}) => {
   await page.goto("https://practice.cydeo.com/iframe");
-  let myFrame = page.frameLocator("//iframe[@id='mce_0_ifr']");
 
-  let elementInsideFrame = myFrame.locator("//body[@id='tinymce']");
+  // Target the editable body within the iframe
+  const editor = page.frameLocator("#mce_0_ifr").locator("body#tinymce");
 
-  await page.waitForTimeout(1000);
+  // Clear + enter new text
+  await editor.clear();
+  await editor.fill("Hello, this is an iframe!");
 
-  await elementInsideFrame.clear();
-
-  await page.waitForTimeout(1000);
-
-  await elementInsideFrame.fill("Hello, this is an iframe!");
-
-  await page.waitForTimeout(1000);
-
-  await expect(elementInsideFrame).toHaveText("Hello, this is an iframe!");
+  // Validate text update inside frame
+  await expect(editor).toHaveText("Hello, this is an iframe!");
 });
